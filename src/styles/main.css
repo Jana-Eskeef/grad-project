@@ -1,0 +1,8 @@
+/* Apply Cairo font globally to the entire application */
+body {
+    font-family: 'Cairo', sans-serif;
+}
+
+* {
+    font-family: 'Cairo', sans-serif;
+}
