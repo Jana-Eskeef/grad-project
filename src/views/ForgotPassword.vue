@@ -84,6 +84,7 @@ const handleReset = () => {
 .font
 {
   font-size: x-large;
+  font-weight: bold;
 }
 </style>
 
