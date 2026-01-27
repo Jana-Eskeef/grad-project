@@ -10,20 +10,21 @@
     "format": "prettier --write src/"
   },
   "dependencies": {
+    "@mdi/font": "^7.4.47",
+    "axios": "^1.6.0",
+    "pinia": "^2.1.7",
     "vue": "^3.4.21",
     "vue-router": "^4.3.0",
-    "pinia": "^2.1.7",
     "vuetify": "^3.5.10",
-    "@mdi/font": "^7.4.47"
+    "vuex": "^4.0.2"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.4",
-    "vite": "^5.2.0",
-    "vite-plugin-vuetify": "^2.0.2",
+    "@vue/eslint-config-prettier": "^9.0.0",
     "eslint": "^8.57.0",
     "eslint-plugin-vue": "^9.23.0",
-    "@vue/eslint-config-prettier": "^9.0.0",
-    "prettier": "^3.2.5"
+    "prettier": "^3.2.5",
+    "vite": "^5.2.0",
+    "vite-plugin-vuetify": "^2.0.2"
   }
 }
-
