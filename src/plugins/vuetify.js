@@ -14,7 +14,7 @@ export default createVuetify({
           primary: '#6366F1',
           secondary: '#9D4EDD',
           accent: '#C77DFF',
-          error: '#BA1A1A',
+          error: '#FF2C2C',
           info: '#2196F3',
           success: '#4CAF50',
           warning: '#FF9800'
