@@ -17,7 +17,18 @@
             Login to your ProjectFlow account.
           </v-card-subtitle>
 
-          <v-form @submit.prevent="handleLogin">
+          <v-alert
+            v-if="error"
+            type="error"
+            variant="tonal"
+            class="mb-4"
+            closable
+            @click:close="clearError"
+          >
+            {{ error }}
+          </v-alert>
+
+          <v-form ref="form" @submit.prevent="handleLogin">
             <v-text-field
               v-model="email"
               label="Email"
@@ -26,6 +37,7 @@
               variant="outlined"
               class="mb-4"
               :rules="[rules.required, rules.email]"
+              :disabled="loading"
               required
             />
 
@@ -37,16 +49,20 @@
               variant="outlined"
               class="mb-2"
               :rules="[rules.required]"
+              :disabled="loading"
               required
             />
 
             <div class="text-right mb-6">
-              <router-link
-                to="/forgot-password"
-                class="text-decoration-none text-primary"
+              <v-btn
+                variant="text"
+                color="primary"
+                size="small"
+                :to="{ name: 'ForgotPassword' }"
+                :disabled="loading"
               >
                 Forgot Password?
-              </router-link>
+              </v-btn>
             </div>
 
             <v-btn
@@ -55,6 +71,8 @@
               size="large"
               block
               class="mb-4"
+              :loading="loading"
+              :disabled="loading"
             >
               Login
             </v-btn>
@@ -96,14 +114,21 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { useStore } from 'vuex'
 import BaseCard from '@/components/BaseCard.vue'
 
 const router = useRouter()
+const route = useRoute()
+const store = useStore()
 
 const email = ref('')
 const password = ref('')
+const form = ref(null)
+
+const loading = computed(() => store.getters['auth/loading'])
+const error = computed(() => store.getters['auth/error'])
 
 const rules = {
   required: (value) => !!value || 'This field is required',
@@ -114,9 +139,23 @@ const rules = {
   }
 }
 
-const handleLogin = () => {
-  // Handle login logic here
-  console.log('Login:', { email: email.value, password: password.value })
+const clearError = () => {
+  store.dispatch('auth/clearError')
+}
+
+const handleLogin = async () => {
+  const { valid } = await form.value.validate()
+  if (!valid) return
+
+  const result = await store.dispatch('auth/login', {
+    email: email.value,
+    password: password.value
+  })
+
+  if (result.success) {
+    const redirectPath = route.query.redirect || '/home'
+    router.push(redirectPath)
+  }
 }
 </script>
 

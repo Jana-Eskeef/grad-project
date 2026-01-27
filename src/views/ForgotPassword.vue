@@ -14,11 +14,30 @@
             Forgot Password
           </v-card-title>
           <v-card-subtitle class="text-center mb-8 pa-0">
-            Enter your email address to to
-            reset your password.
+            Enter your email address to reset your password.
           </v-card-subtitle>
 
-          <v-form @submit.prevent="handleReset">
+          <v-alert
+            v-if="error"
+            type="error"
+            variant="tonal"
+            class="mb-4"
+            closable
+            @click:close="clearError"
+          >
+            {{ error }}
+          </v-alert>
+
+          <v-alert
+            v-if="success"
+            type="success"
+            variant="tonal"
+            class="mb-4"
+          >
+            Password reset email sent! Please check your inbox.
+          </v-alert>
+
+          <v-form ref="form" @submit.prevent="handleForgotPassword">
             <v-text-field
               v-model="email"
               label="Email"
@@ -27,6 +46,7 @@
               variant="outlined"
               class="mb-6"
               :rules="[rules.required, rules.email]"
+              :disabled="loading"
               required
             />
 
@@ -36,6 +56,8 @@
               size="large"
               block
               class="mb-4"
+              :loading="loading"
+              :disabled="loading || success"
             >
               Send Password Reset Email
             </v-btn>
@@ -57,10 +79,18 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { useStore } from 'vuex'
 import BaseCard from '@/components/BaseCard.vue'
 
+const store = useStore()
+
 const email = ref('')
+const form = ref(null)
+const success = ref(false)
+
+const loading = computed(() => store.getters['auth/loading'])
+const error = computed(() => store.getters['auth/error'])
 
 const rules = {
   required: (value) => !!value || 'This field is required',
@@ -71,9 +101,23 @@ const rules = {
   }
 }
 
-const handleReset = () => {
-  // Handle password reset logic here
-  console.log('Password reset requested for:', email.value)
+const clearError = () => {
+  store.dispatch('auth/clearError')
+}
+
+const handleForgotPassword = async () => {
+  const { valid } = await form.value.validate()
+  if (!valid) return
+
+  success.value = false
+  const result = await store.dispatch('auth/forgotPassword', {
+    email: email.value
+  })
+
+  if (result.success) {
+    success.value = true
+    email.value = ''
+  }
 }
 </script>
 

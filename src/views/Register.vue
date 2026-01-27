@@ -8,6 +8,17 @@
             Create Your Account
           </v-card-title>
 
+          <v-alert
+            v-if="error"
+            type="error"
+            variant="tonal"
+            class="mb-4"
+            closable
+            @click:close="clearError"
+          >
+            {{ error }}
+          </v-alert>
+
           <StepProgress :step="currentStep" />
 
           <v-window v-model="currentStep">
@@ -15,11 +26,12 @@
             <v-window-item :value="1">
               <v-form ref="form1" @submit.prevent="nextStep">
                 <v-text-field
-                  v-model="formData.fullName"
+                  v-model="formData.name"
                   label="Full Name"
                   variant="outlined"
                   class="mb-4"
                   :rules="[rules.required]"
+                  :disabled="loading"
                   required
                 />
 
@@ -31,6 +43,7 @@
                   variant="outlined"
                   class="mb-4"
                   :rules="[rules.required, rules.email]"
+                  :disabled="loading"
                   required
                 />
 
@@ -42,10 +55,11 @@
                   variant="outlined"
                   class="mb-4"
                   :rules="[rules.required, rules.minLength]"
+                  :disabled="loading"
                   required
                 />
 
-                <v-text-field
+                <!-- <v-text-field
                   v-model="formData.confirmPassword"
                   label="Confirm Password"
                   type="password"
@@ -53,15 +67,16 @@
                   variant="outlined"
                   class="mb-6"
                   :rules="[rules.required, rules.passwordMatch]"
+                  :disabled="loading"
                   required
-                />
+                /> -->
 
                 <v-btn
                   type="submit"
                   color="primary"
                   size="large"
                   block
-                  :disabled="!isStep1Valid"
+                  :disabled="!isStep1Valid || loading"
                 >
                   Next
                   <v-icon icon="mdi-arrow-right" end />
@@ -73,24 +88,38 @@
             <v-window-item :value="2">
               <v-form ref="form2" @submit.prevent="nextStep">
                 <v-text-field
-                  v-model="formData.university"
-                  label="University"
+                  v-model="formData.universityNumber"
+                  label="University Number"
                   variant="outlined"
                   class="mb-4"
                   :rules="[rules.required]"
+                  :disabled="loading"
                   required
                 />
 
-                <v-text-field
+                <v-select
+                  v-model="formData.majorId"
+                  label="Major"
+                  :items="majorOptions"
+                  variant="outlined"
+                  class="mb-4"
+                  :rules="[rules.required]"
+                  :disabled="loading"
+                  required
+                />
+
+                <!-- Commented out - not in API -->
+                <!-- <v-text-field
                   v-model="formData.department"
                   label="Department"
                   variant="outlined"
                   class="mb-4"
                   :rules="[rules.required]"
                   required
-                />
+                /> -->
 
-                <v-select
+                <!-- Commented out - not in API -->
+                <!-- <v-select
                   v-model="formData.year"
                   label="Year"
                   :items="yearOptions"
@@ -98,16 +127,17 @@
                   class="mb-4"
                   :rules="[rules.required]"
                   required
-                />
+                /> -->
 
-                <v-select
-                  v-model="formData.speciality"
-                  label="Speciality"
-                  :items="specialityOptions"
+                <v-file-input
+                  v-model="formData.avatar"
+                  label="Avatar (Optional)"
+                  prepend-icon="mdi-camera"
                   variant="outlined"
                   class="mb-6"
-                  :rules="[rules.required]"
-                  required
+                  accept="image/*"
+                  :disabled="loading"
+                  show-size
                 />
 
                 <div class="d-flex">
@@ -117,6 +147,7 @@
                     size="large"
                     class="flex-grow-1 mr-2"
                     @click="previousStep"
+                    :disabled="loading"
                   >
                     <v-icon icon="mdi-arrow-left" start />
                     Back
@@ -126,7 +157,7 @@
                     color="primary"
                     size="large"
                     class="flex-grow-1"
-                    :disabled="!isStep2Valid"
+                    :disabled="!isStep2Valid || loading"
                   >
                     Next
                     <v-icon icon="mdi-arrow-right" end />
@@ -139,10 +170,23 @@
             <v-window-item :value="3">
               <v-form @submit.prevent="nextStep">
                 <v-card-subtitle class="text-body-1 mb-4 pa-0">
-                  Select your skills:
+                  Enter your skills (comma-separated):
                 </v-card-subtitle>
 
-                <v-row class="mb-6">
+                <v-textarea
+                  v-model="formData.skills"
+                  label="Skills"
+                  variant="outlined"
+                  class="mb-6"
+                  :rules="[rules.required]"
+                  :disabled="loading"
+                  placeholder="e.g., SQL, Web Development, Mobile, Data Science"
+                  rows="4"
+                  required
+                />
+
+                <!-- Commented out - API expects skills as text, not array -->
+                <!-- <v-row class="mb-6">
                   <v-col
                     v-for="skill in skillOptions"
                     :key="skill"
@@ -157,7 +201,7 @@
                       hide-details
                     />
                   </v-col>
-                </v-row>
+                </v-row> -->
 
                 <div class="d-flex">
                   <v-btn
@@ -166,6 +210,7 @@
                     size="large"
                     class="flex-grow-1 mr-2"
                     @click="previousStep"
+                    :disabled="loading"
                   >
                     <v-icon icon="mdi-arrow-left" start />
                     Back
@@ -175,6 +220,7 @@
                     color="primary"
                     size="large"
                     class="flex-grow-1"
+                    :disabled="loading"
                   >
                     Next
                     <v-icon icon="mdi-arrow-right" end />
@@ -191,41 +237,37 @@
                   <v-list density="comfortable">
                     <v-list-item>
                       <v-list-item-title>Full Name</v-list-item-title>
-                      <v-list-item-subtitle>{{ formData.fullName }}</v-list-item-subtitle>
+                      <v-list-item-subtitle>{{ formData.name }}</v-list-item-subtitle>
                     </v-list-item>
                     <v-list-item>
                       <v-list-item-title>Email</v-list-item-title>
                       <v-list-item-subtitle>{{ formData.email }}</v-list-item-subtitle>
                     </v-list-item>
                     <v-list-item>
-                      <v-list-item-title>University</v-list-item-title>
-                      <v-list-item-subtitle>{{ formData.university }}</v-list-item-subtitle>
+                      <v-list-item-title>University Number</v-list-item-title>
+                      <v-list-item-subtitle>{{ formData.universityNumber }}</v-list-item-subtitle>
                     </v-list-item>
                     <v-list-item>
+                      <v-list-item-title>Major</v-list-item-title>
+                      <v-list-item-subtitle>{{ getMajorName(formData.majorId) }}</v-list-item-subtitle>
+                    </v-list-item>
+                    <v-list-item>
+                      <v-list-item-title>Skills</v-list-item-title>
+                      <v-list-item-subtitle>{{ formData.skills }}</v-list-item-subtitle>
+                    </v-list-item>
+                    <v-list-item v-if="formData.avatar">
+                      <v-list-item-title>Avatar</v-list-item-title>
+                      <v-list-item-subtitle>{{ formData.avatar?.[0]?.name || 'Selected' }}</v-list-item-subtitle>
+                    </v-list-item>
+                    <!-- Commented out - not in API -->
+                    <!-- <v-list-item>
                       <v-list-item-title>Department</v-list-item-title>
                       <v-list-item-subtitle>{{ formData.department }}</v-list-item-subtitle>
                     </v-list-item>
                     <v-list-item>
                       <v-list-item-title>Year</v-list-item-title>
                       <v-list-item-subtitle>{{ formData.year }}</v-list-item-subtitle>
-                    </v-list-item>
-                    <v-list-item>
-                      <v-list-item-title>Speciality</v-list-item-title>
-                      <v-list-item-subtitle>{{ formData.speciality }}</v-list-item-subtitle>
-                    </v-list-item>
-                    <v-list-item>
-                      <v-list-item-title>Skills</v-list-item-title>
-                      <v-list-item-subtitle>
-                        <v-chip
-                          v-for="skill in formData.skills"
-                          :key="skill"
-                          size="small"
-                          class="ma-1"
-                        >
-                          {{ skill }}
-                        </v-chip>
-                      </v-list-item-subtitle>
-                    </v-list-item>
+                    </v-list-item> -->
                   </v-list>
                 </v-card-text>
               </v-card>
@@ -237,6 +279,7 @@
                   size="large"
                   class="flex-grow-1 mr-2"
                   @click="previousStep"
+                  :disabled="loading"
                 >
                   <v-icon icon="mdi-arrow-left" start />
                   Back
@@ -246,6 +289,8 @@
                   size="large"
                   class="flex-grow-1"
                   @click="handleSubmit"
+                  :loading="loading"
+                  :disabled="loading"
                 >
                   Create Account
                 </v-btn>
@@ -262,45 +307,39 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useStore } from 'vuex'
 import BaseCard from '@/components/BaseCard.vue'
 import StepProgress from '@/components/StepProgress.vue'
 
 const router = useRouter()
+const store = useStore()
 
 const currentStep = ref(1)
 const form1 = ref(null)
 const form2 = ref(null)
 
 const formData = ref({
-  fullName: '',
+  name: '',
   email: '',
   password: '',
   confirmPassword: '',
-  university: '',
-  department: '',
-  year: null,
-  speciality: null,
-  skills: []
+  universityNumber: '',
+  majorId: null,
+  skills: '',
+  avatar: null
+  // Commented out - not in API
+  // department: '',
+  // year: null,
 })
 
-const yearOptions = [1, 2, 3, 4, 5]
-const specialityOptions = [
-  'Frontend',
-  'Backend',
-  'AI',
-  'Mobile',
-  'Data Science',
-  'Cybersecurity'
+// Major options - you may need to fetch these from API or adjust based on your needs
+const majorOptions = [
+  { title: 'Software Engineering', value: '1' },
+  { title: 'Network Engineering', value: '2' },
 ]
-const skillOptions = [
-  'SQL',
-  'Web Development',
-  'Mobile',
-  'Data Science',
-  'Cybersecurity',
-  'UI/UX Design',
-  'Machine Learning'
-]
+
+const loading = computed(() => store.getters['auth/loading'])
+const error = computed(() => store.getters['auth/error'])
 
 const rules = {
   required: (value) => !!value || 'This field is required',
@@ -311,28 +350,34 @@ const rules = {
   },
   minLength: (value) =>
     (value && value.length >= 6) || 'Password must be at least 6 characters',
-  passwordMatch: (value) =>
-    value === formData.value.password || 'Passwords do not match'
+ 
 }
 
 const isStep1Valid = computed(() => {
   return (
-    formData.value.fullName &&
+    formData.value.name &&
     formData.value.email &&
-    formData.value.password &&
-    formData.value.confirmPassword &&
-    formData.value.password === formData.value.confirmPassword
+    formData.value.password
+    // formData.value.confirmPassword &&
+    // formData.value.password === formData.value.confirmPassword
   )
 })
 
 const isStep2Valid = computed(() => {
   return (
-    formData.value.university &&
-    formData.value.department &&
-    formData.value.year &&
-    formData.value.speciality
+    formData.value.universityNumber &&
+    formData.value.majorId
   )
 })
+
+const getMajorName = (majorId) => {
+  const major = majorOptions.find(m => m.value === majorId)
+  return major ? major.title : majorId
+}
+
+const clearError = () => {
+  store.dispatch('auth/clearError')
+}
 
 const nextStep = async () => {
   if (currentStep.value === 1) {
@@ -356,10 +401,29 @@ const previousStep = () => {
   }
 }
 
-const handleSubmit = () => {
-  // Handle account creation logic here
-  console.log('Account creation:', formData.value)
-  router.push('/success')
+const handleSubmit = async () => {
+  // Create FormData for multipart/form-data
+  const submitData = new FormData()
+  submitData.append('name', formData.value.name)
+  submitData.append('email', formData.value.email)
+  submitData.append('password', formData.value.password)
+  submitData.append('universityNumber', formData.value.universityNumber)
+  submitData.append('skills', formData.value.skills)
+  submitData.append('majorId', formData.value.majorId)
+  
+  // Add avatar if provided
+  if (formData.value.avatar && formData.value.avatar.length > 0) {
+    submitData.append('avatar', formData.value.avatar[0])
+  }
+
+  const result = await store.dispatch('auth/register', submitData)
+
+  if (result.success) {
+    router.push({ 
+      path: '/home', 
+      query: { message: 'success', type: 'register' } 
+    })
+  }
 }
 </script>
 
