@@ -6,3 +6,46 @@ body {
 * {
     font-family: 'Cairo', sans-serif;
 }
+
+/* Override Vuetify typography classes to use Cairo font */
+.text-h1,
+.text-h2,
+.text-h3,
+.text-h4,
+.text-h5,
+.text-h6,
+.text-subtitle-1,
+.text-subtitle-2,
+.text-body-1,
+.text-body-2,
+.text-button,
+.text-caption,
+.text-overline,
+.v-card-title,
+.v-card-subtitle,
+.v-card-text,
+.v-list-item-title,
+.v-list-item-subtitle,
+.v-btn,
+.v-toolbar-title,
+.v-app-bar-title,
+.v-list-item,
+.v-list-item__content,
+.v-list-item__prepend,
+.v-list-item__append,
+.v-field,
+.v-input,
+.v-label,
+.v-text-field input,
+.v-textarea textarea {
+    font-family: 'Cairo', sans-serif !important;
+}
+
+/* Ensure all Vuetify components inherit Cairo font */
+.v-application {
+    font-family: 'Cairo', sans-serif !important;
+}
+
+.v-application * {
+    font-family: 'Cairo', sans-serif !important;
+}
