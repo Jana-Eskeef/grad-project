@@ -3,6 +3,7 @@ import apiClient from '@/api/axios'
 const state = {
     team: null,
     invitations: [],
+    joinRequests: [],
     loading: false,
     error: null
 }
@@ -19,6 +20,9 @@ const mutations = {
     },
     SET_INVITATIONS(state, invitations) {
         state.invitations = invitations
+    },
+    SET_JOIN_REQUESTS(state, joinRequests) {
+        state.joinRequests = joinRequests
     },
     CLEAR_ERROR(state) {
         state.error = null
@@ -71,6 +75,7 @@ const actions = {
 
             if (team && team.id) {
                 dispatch('fetchInvitations', team.id)
+                dispatch('fetchJoinRequests')
             }
 
             return { success: true, data: team }
@@ -229,6 +234,56 @@ const actions = {
         }
     },
 
+    async fetchJoinRequests({ commit }) {
+        try {
+            const response = await apiClient.get('/join-request')
+            const joinRequests = response.data.data || response.data || []
+            commit('SET_JOIN_REQUESTS', joinRequests)
+            return { success: true, data: joinRequests }
+        } catch (error) {
+            console.error('Failed to fetch join requests:', error)
+            commit('SET_JOIN_REQUESTS', [])
+            return { success: false, error: error.message }
+        }
+    },
+
+    async acceptJoinRequest({ commit, dispatch }, requestId) {
+        try {
+            const response = await apiClient.post(`/team-join-requests/${requestId}/accept`)
+            
+            await dispatch('fetchJoinRequests')
+            await dispatch('fetchMyTeam')
+            
+            return { success: true, data: response.data }
+        } catch (error) {
+            let errorMessage = 'Failed to accept join request. Please try again.'
+            if (error.message) {
+                errorMessage = error.message
+            } else if (error.data) {
+                errorMessage = error.data.message || error.data.error || JSON.stringify(error.data)
+            }
+            return { success: false, error: errorMessage }
+        }
+    },
+
+    async rejectJoinRequest({ commit, dispatch }, requestId) {
+        try {
+            const response = await apiClient.post(`/team-join-requests/${requestId}/reject`)
+            
+            await dispatch('fetchJoinRequests')
+            
+            return { success: true, data: response.data }
+        } catch (error) {
+            let errorMessage = 'Failed to reject join request. Please try again.'
+            if (error.message) {
+                errorMessage = error.message
+            } else if (error.data) {
+                errorMessage = error.data.message || error.data.error || JSON.stringify(error.data)
+            }
+            return { success: false, error: errorMessage }
+        }
+    },
+
     clearError({ commit }) {
         commit('CLEAR_ERROR')
     }
@@ -237,6 +292,7 @@ const actions = {
 const getters = {
     team: (state) => state.team,
     invitations: (state) => state.invitations,
+    joinRequests: (state) => state.joinRequests,
     loading: (state) => state.loading,
     error: (state) => state.error
 }

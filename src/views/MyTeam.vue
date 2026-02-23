@@ -178,6 +178,68 @@
                       </div>
                     </v-card>
 
+                    <!-- Pending Join Requests -->
+                    <template v-if="isLeader && joinRequests.length > 0">
+                      <div class="d-flex align-center justify-space-between mt-6 mb-4">
+                        <h3 class="text-subtitle-1 font-weight-bold mb-0">Pending Requests</h3>
+                      </div>
+
+                      <v-card
+                        v-for="request in joinRequests"
+                        :key="request.id"
+                        elevation="0"
+                        rounded="lg"
+                        class="mb-3 pa-3"
+                        style="border: 1px solid rgba(0, 0, 0, 0.08); background-color: #fafafa;"
+                      >
+                        <div class="d-flex align-center">
+                          <v-avatar
+                            size="48"
+                            class="mr-3"
+                          >
+                            <v-img
+                              v-if="request.user?.avatar?.url"
+                              :src="request.user.avatar.url"
+                              :alt="request.user.name"
+                            ></v-img>
+                            <v-icon v-else size="24">mdi-account</v-icon>
+                          </v-avatar>
+                          <div class="flex-grow-1">
+                            <div class="text-body-1 font-weight-bold">{{ request.user?.name || 'Unknown User' }}</div>
+                            <div class="text-body-2 text-medium-emphasis">
+                              {{ getMemberRole(request.user) }}
+                            </div>
+                          </div>
+                          <div class="d-flex align-center request-actions">
+                            <v-btn
+                              color="primary"
+                              variant="flat"
+                              size="small"
+                              prepend-icon="mdi-account-plus"
+                              :loading="processingRequestId === request.id && acceptingRequest"
+                              :disabled="processingRequestId === request.id"
+                              @click="handleAcceptRequest(request.id)"
+                              class="accept-btn mr-2"
+                            >
+                              Accept
+                            </v-btn>
+                            <v-btn
+                              color="error"
+                              variant="outlined"
+                              size="small"
+                              prepend-icon="mdi-account-remove"
+                              :loading="processingRequestId === request.id && rejectingRequest"
+                              :disabled="processingRequestId === request.id"
+                              @click="handleRejectRequest(request.id)"
+                              class="reject-btn"
+                            >
+                              Reject
+                            </v-btn>
+                          </div>
+                        </div>
+                      </v-card>
+                    </template>
+
                     <!-- Pending Invitations -->
                     <template v-if="invitations.length > 0">
                       <div class="d-flex align-center justify-space-between mt-6 mb-4">
@@ -514,6 +576,9 @@ const updating = ref(false)
 const deleting = ref(false)
 const inviting = ref(false)
 const removingMember = ref(false)
+const acceptingRequest = ref(false)
+const rejectingRequest = ref(false)
+const processingRequestId = ref(null)
 
 // Invite states
 const inviteEmails = ref([''])
@@ -524,6 +589,7 @@ const selectedMember = ref(null)
 // Store data
 const team = computed(() => store.getters['team/team'])
 const invitations = computed(() => store.getters['team/invitations'])
+const joinRequests = computed(() => store.getters['team/joinRequests'])
 const loading = computed(() => store.getters['team/loading'])
 const error = computed(() => store.getters['team/error'])
 const currentUser = computed(() => store.getters['auth/user'])
@@ -619,6 +685,7 @@ watch(inviteError, (newError) => {
 })
 
 const getMemberRole = (member) => {
+  if (!member) return 'Team Member'
   if (member.studentDetailes?.skills) {
     return `${member.studentDetailes.skills} Developer`
   }
@@ -795,6 +862,41 @@ const handleInviteMembers = async () => {
   }
 }
 
+// Join Request Handlers
+const handleAcceptRequest = async (requestId) => {
+  if (!requestId) return
+
+  processingRequestId.value = requestId
+  acceptingRequest.value = true
+
+  const result = await store.dispatch('team/acceptJoinRequest', requestId)
+
+  acceptingRequest.value = false
+  processingRequestId.value = null
+
+  if (!result.success) {
+    // Error handling can be added here if needed
+    console.error('Failed to accept request:', result.error)
+  }
+}
+
+const handleRejectRequest = async (requestId) => {
+  if (!requestId) return
+
+  processingRequestId.value = requestId
+  rejectingRequest.value = true
+
+  const result = await store.dispatch('team/rejectJoinRequest', requestId)
+
+  rejectingRequest.value = false
+  processingRequestId.value = null
+
+  if (!result.success) {
+    // Error handling can be added here if needed
+    console.error('Failed to reject request:', result.error)
+  }
+}
+
 onMounted(async () => {
   await store.dispatch('team/fetchMyTeam')
 })
@@ -896,5 +998,28 @@ onMounted(async () => {
   .create-team-form {
     gap: 20px;
   }
+}
+
+.request-actions {
+  gap: 8px;
+}
+
+.accept-btn {
+  background-color: #6366F1 !important;
+  color: white !important;
+}
+
+.accept-btn :deep(.v-btn__prepend) {
+  color: white !important;
+}
+
+.reject-btn {
+  border-color: #ef4444 !important;
+  color: #ef4444 !important;
+  background-color: white !important;
+}
+
+.reject-btn :deep(.v-btn__prepend) {
+  color: #ef4444 !important;
 }
 </style>

@@ -10,7 +10,7 @@
           <v-row justify="center">
             <v-col cols="12" sm="11" md="10" lg="10" xl="9">
               <!-- Page Title -->
-              <div class="text-h4 text-sm-h3 font-weight-bold mb-6">
+              <div class="text-h6  font-weight-bold mt-8">
                 Open Teams
               </div>
 
@@ -218,7 +218,7 @@ const joiningTeamId = ref(null)
 
 const filters = reactive({
   search: '',
-  perPage: 12,
+  perPage: 10,
   page: 1
 })
 
