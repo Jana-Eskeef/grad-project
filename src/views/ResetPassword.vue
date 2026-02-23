@@ -85,7 +85,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 import BaseCard from '@/components/BaseCard.vue'
@@ -100,6 +100,7 @@ const form = ref(null)
 const success = ref(false)
 const email = ref('')
 const token = ref('')
+let errorTimeout = null
 
 const loading = computed(() => store.getters['auth/loading'])
 const error = computed(() => store.getters['auth/error'])
@@ -128,8 +129,24 @@ onMounted(() => {
 })
 
 const clearError = () => {
+  if (errorTimeout) {
+    clearTimeout(errorTimeout)
+    errorTimeout = null
+  }
   store.dispatch('auth/clearError')
 }
+
+watch(error, (newError) => {
+  if (errorTimeout) {
+    clearTimeout(errorTimeout)
+  }
+  
+  if (newError) {
+    errorTimeout = setTimeout(() => {
+      clearError()
+    }, 5000)
+  }
+})
 
 const handleResetPassword = async () => {
   const { valid } = await form.value.validate()

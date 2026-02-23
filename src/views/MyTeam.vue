@@ -485,7 +485,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useStore } from 'vuex'
 import { useRouter } from 'vue-router'
 import Sidebar from '@/components/Sidebar.vue'
@@ -494,6 +494,8 @@ import Topbar from '@/components/Topbar.vue'
 const store = useStore()
 const router = useRouter()
 const sidebarRef = ref(null)
+let errorTimeout = null
+let inviteErrorTimeout = null
 
 // Dialog states
 const editDialog = ref(false)
@@ -585,8 +587,36 @@ const toggleSidebar = () => {
 }
 
 const clearError = () => {
+  if (errorTimeout) {
+    clearTimeout(errorTimeout)
+    errorTimeout = null
+  }
   store.dispatch('team/clearError')
 }
+
+watch(error, (newError) => {
+  if (errorTimeout) {
+    clearTimeout(errorTimeout)
+  }
+  
+  if (newError) {
+    errorTimeout = setTimeout(() => {
+      clearError()
+    }, 5000)
+  }
+})
+
+watch(inviteError, (newError) => {
+  if (inviteErrorTimeout) {
+    clearTimeout(inviteErrorTimeout)
+  }
+  
+  if (newError) {
+    inviteErrorTimeout = setTimeout(() => {
+      inviteError.value = null
+    }, 5000)
+  }
+})
 
 const getMemberRole = (member) => {
   if (member.studentDetailes?.skills) {

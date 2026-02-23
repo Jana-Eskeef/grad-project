@@ -62,7 +62,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import apiClient from '@/api/axios'
 
@@ -74,6 +74,7 @@ const loading = ref(false)
 const error = ref(null)
 const success = ref(false)
 const token = ref(route.query.token)
+let errorTimeout = null
 
 const handleAccept = async () => {
   if (!token.value) {
@@ -112,6 +113,18 @@ const handleAccept = async () => {
 const handleCancel = () => {
   router.push('/home')
 }
+
+watch(error, (newError) => {
+  if (errorTimeout) {
+    clearTimeout(errorTimeout)
+  }
+  
+  if (newError) {
+    errorTimeout = setTimeout(() => {
+      error.value = null
+    }, 5000)
+  }
+})
 
 onMounted(() => {
   if (!token.value) {

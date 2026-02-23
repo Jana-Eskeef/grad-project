@@ -257,7 +257,7 @@
                     </v-list-item>
                     <v-list-item v-if="formData.avatar">
                       <v-list-item-title>Avatar</v-list-item-title>
-                      <v-list-item-subtitle>{{ formData.avatar?.[0]?.name || 'Selected' }}</v-list-item-subtitle>
+                      <v-list-item-subtitle>{{ Array.isArray(formData.avatar) ? formData.avatar[0]?.name : formData.avatar?.name || 'Selected' }}</v-list-item-subtitle>
                     </v-list-item>
                     <!-- Commented out - not in API -->
                     <!-- <v-list-item>
@@ -305,7 +305,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 import BaseCard from '@/components/BaseCard.vue'
@@ -317,6 +317,7 @@ const store = useStore()
 const currentStep = ref(1)
 const form1 = ref(null)
 const form2 = ref(null)
+let errorTimeout = null
 
 const formData = ref({
   name: '',
@@ -376,8 +377,24 @@ const getMajorName = (majorId) => {
 }
 
 const clearError = () => {
+  if (errorTimeout) {
+    clearTimeout(errorTimeout)
+    errorTimeout = null
+  }
   store.dispatch('auth/clearError')
 }
+
+watch(error, (newError) => {
+  if (errorTimeout) {
+    clearTimeout(errorTimeout)
+  }
+  
+  if (newError) {
+    errorTimeout = setTimeout(() => {
+      clearError()
+    }, 5000)
+  }
+})
 
 const nextStep = async () => {
   if (currentStep.value === 1) {
@@ -412,8 +429,12 @@ const handleSubmit = async () => {
   submitData.append('majorId', formData.value.majorId)
   
   // Add avatar if provided
-  if (formData.value.avatar && formData.value.avatar.length > 0) {
-    submitData.append('avatar', formData.value.avatar[0])
+  // v-file-input without multiple returns a single File object, not an array
+  if (formData.value.avatar) {
+    const avatarFile = Array.isArray(formData.value.avatar) 
+      ? formData.value.avatar[0] 
+      : formData.value.avatar
+    submitData.append('avatar', avatarFile)
   }
 
   const result = await store.dispatch('auth/register', submitData)
