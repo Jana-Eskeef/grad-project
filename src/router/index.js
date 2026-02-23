@@ -50,6 +50,12 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/open-teams',
+    name: 'OpenTeams',
+    component: OpenTeams,
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/accept',
     name: 'Accept',
     component: Accept,
