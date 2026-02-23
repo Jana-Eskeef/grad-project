@@ -12,6 +12,7 @@ import MyTeam from '../views/MyTeam.vue'
 import Profile from '../views/Profile.vue'
 import Accept from '../views/Accept.vue'
 import ResetPassword from '../views/ResetPassword.vue'
+import OpenTeams from '../views/OpenTeams.vue'
 
 const routes = [
   {

@@ -84,6 +84,11 @@ const navigationItems = computed(() => [
     route: '/my-team'
   },
   {
+    title: 'Open Teams',
+    icon: 'mdi-account-group',
+    route: '/open-teams'
+  },
+  {
     title: 'Profile',
     icon: 'mdi-account-outline',
     route: '/profile'
