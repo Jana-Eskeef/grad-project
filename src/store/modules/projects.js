@@ -123,6 +123,68 @@ const actions = {
         }
     },
 
+    async updateProject({ commit }, { id, formData }) {
+        commit('SET_LOADING', true)
+        commit('SET_ERROR', null)
+        commit('SET_SUCCESS_MESSAGE', null)
+
+        try {
+            const response = await apiClient.patch(`/project-request/${id}`, formData)
+
+            const message =
+                response.data?.message ||
+                'Project updated successfully.'
+
+            commit('SET_SUCCESS_MESSAGE', message)
+            commit('SET_LOADING', false)
+
+            return { success: true, data: response.data }
+        } catch (error) {
+            let errorMessage = 'Failed to update project. Please try again.'
+            if (error.message) {
+                errorMessage = error.message
+            } else if (error.data) {
+                errorMessage = error.data.message || error.data.error || JSON.stringify(error.data)
+            } else if (error.response?.data) {
+                errorMessage = error.response.data.message || error.response.data.error || errorMessage
+            }
+            commit('SET_ERROR', errorMessage)
+            commit('SET_LOADING', false)
+            return { success: false, error: errorMessage }
+        }
+    },
+
+    async deleteProject({ commit }, id) {
+        commit('SET_LOADING', true)
+        commit('SET_ERROR', null)
+        commit('SET_SUCCESS_MESSAGE', null)
+
+        try {
+            const response = await apiClient.delete(`/project-request/${id}`)
+
+            const message =
+                response.data?.message ||
+                'Project deleted successfully.'
+
+            commit('SET_SUCCESS_MESSAGE', message)
+            commit('SET_LOADING', false)
+
+            return { success: true, data: response.data }
+        } catch (error) {
+            let errorMessage = 'Failed to delete project. Please try again.'
+            if (error.message) {
+                errorMessage = error.message
+            } else if (error.data) {
+                errorMessage = error.data.message || error.data.error || JSON.stringify(error.data)
+            } else if (error.response?.data) {
+                errorMessage = error.response.data.message || error.response.data.error || errorMessage
+            }
+            commit('SET_ERROR', errorMessage)
+            commit('SET_LOADING', false)
+            return { success: false, error: errorMessage }
+        }
+    },
+
     clearFeedback({ commit }) {
         commit('CLEAR_ERROR')
         commit('CLEAR_SUCCESS')

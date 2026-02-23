@@ -357,6 +357,26 @@
                     <template v-slot:item.createdAt="{ item }">
                       <span class="text-body-2">{{ formatDate(item.project?.createdAt || item.createdAt) }}</span>
                     </template>
+                    <template v-slot:item.actions="{ item }">
+                      <div class="d-flex align-center justify-center ga-2">
+                        <v-btn
+                          icon="mdi-pencil"
+                          size="small"
+                          variant="text"
+                          color="primary"
+                          @click="openEditDialog(item)"
+                          :disabled="loading"
+                        />
+                        <v-btn
+                          icon="mdi-delete"
+                          size="small"
+                          variant="text"
+                          color="error"
+                          @click="openDeleteDialog(item)"
+                          :disabled="loading"
+                        />
+                      </div>
+                    </template>
                   </v-data-table>
                 </v-card>
 
@@ -375,6 +395,203 @@
                     @update:model-value="(val) => { filters.page = val; fetchProjects() }"
                   />
                 </div>
+
+                <!-- Delete Confirmation Dialog -->
+                <v-dialog
+                  v-model="showDeleteDialog"
+                  max-width="500"
+                  persistent
+                >
+                  <v-card rounded="xl">
+                    <v-card-title class="text-h6 font-weight-bold">
+                      Delete Project
+                    </v-card-title>
+                    <v-card-text>
+                      <p class="text-body-1 mb-2">
+                        Are you sure you want to delete this project?
+                      </p>
+                      <v-alert
+                        type="warning"
+                        variant="tonal"
+                        border="start"
+                        class="mt-2"
+                      >
+                        <span class="font-weight-medium">Warning:</span> This action cannot be undone.
+                      </v-alert>
+                      <div v-if="deletingProject" class="mt-4">
+                        <p class="text-body-2 text-medium-emphasis mb-1">Project:</p>
+                        <p class="text-body-1 font-weight-medium">
+                          {{ deletingProject.project?.title || deletingProject.title || 'N/A' }}
+                        </p>
+                      </div>
+                    </v-card-text>
+                    <v-card-actions>
+                      <v-spacer></v-spacer>
+                      <v-btn
+                        variant="text"
+                        @click="showDeleteDialog = false"
+                        :disabled="loading"
+                      >
+                        Cancel
+                      </v-btn>
+                      <v-btn
+                        color="error"
+                        variant="flat"
+                        @click="handleDelete"
+                        :loading="loading"
+                        :disabled="loading"
+                      >
+                        Delete
+                      </v-btn>
+                    </v-card-actions>
+                  </v-card>
+                </v-dialog>
+
+                <!-- Edit Project Dialog -->
+                <v-dialog
+                  v-model="showEditForm"
+                  max-width="800"
+                  scrollable
+                >
+                  <v-card rounded="xl">
+                    <v-card-title class="text-h6 font-weight-bold">
+                      Edit Project Proposal
+                    </v-card-title>
+                    <v-card-text>
+                      <v-alert
+                        type="info"
+                        variant="tonal"
+                        border="start"
+                        color="primary"
+                        class="mb-4"
+                      >
+                        <div class="d-flex flex-column">
+                          <span class="font-weight-medium mb-1">Important Information</span>
+                          <span class="text-body-2 text-medium-emphasis">
+                            Only one project can be accepted per team. Please ensure your submission is final before requesting review.
+                          </span>
+                        </div>
+                      </v-alert>
+
+                      <v-card-subtitle class="text-body-1 mb-4 pa-0 text-medium-emphasis">
+                        Project Details
+                      </v-card-subtitle>
+
+                      <v-form ref="editFormRef" @submit.prevent="handleUpdate">
+                        <v-row>
+                          <v-col cols="12">
+                            <v-text-field
+                              v-model="form.title"
+                              label="Project Title"
+                              placeholder="e.g., AI-Powered Study Assistant"
+                              variant="outlined"
+                              :rules="[rules.required]"
+                              :disabled="loading"
+                              required
+                            />
+                          </v-col>
+
+                          <v-col cols="12">
+                            <v-textarea
+                              v-model="form.description"
+                              label="Project Description"
+                              placeholder="Provide a detailed overview of your project, including its objectives, methodology, and expected outcomes."
+                              variant="outlined"
+                              rows="5"
+                              :rules="[rules.required]"
+                              :disabled="loading"
+                              required
+                            />
+                          </v-col>
+
+                          <v-col cols="12">
+                            <v-text-field
+                              v-model="form.tools"
+                              label="Required Tools & Technologies"
+                              placeholder="e.g., React, Python, TensorFlow (comma-separated)"
+                              variant="outlined"
+                              :rules="[rules.required]"
+                              :disabled="loading"
+                              required
+                            />
+                          </v-col>
+
+                          <v-col cols="12">
+                            <v-file-input
+                              v-model="form.files"
+                              label="Supporting Documents"
+                              prepend-icon="mdi-paperclip"
+                              variant="outlined"
+                              multiple
+                              show-size
+                              :disabled="loading"
+                              accept=".pdf,.doc,.docx,.zip,.rar,image/*"
+                            />
+                            <p class="text-caption text-medium-emphasis mt-1">
+                              Leave empty to keep existing files, or upload new files to replace them.
+                            </p>
+                          </v-col>
+
+                          <v-col cols="12" md="6">
+                            <v-select
+                              v-model="form.supervisorId"
+                              :items="supervisorOptions"
+                              item-title="name"
+                              item-value="id"
+                              label="Preferred Supervisor"
+                              placeholder="Select a supervisor"
+                              variant="outlined"
+                              :disabled="loading"
+                            />
+                          </v-col>
+
+                          <v-col cols="12" md="6">
+                            <v-text-field
+                              v-model="form.maxNumber"
+                              type="number"
+                              min="1"
+                              label="Maximum Team Members"
+                              placeholder="e.g., 4"
+                              variant="outlined"
+                              :rules="[rules.required]"
+                              :disabled="loading"
+                              required
+                            />
+                          </v-col>
+
+                          <v-col cols="12">
+                            <v-switch
+                              v-model="form.isLookingForMembers"
+                              color="primary"
+                              inset
+                              :disabled="loading"
+                              label="Looking for additional team members"
+                            />
+                          </v-col>
+                        </v-row>
+                      </v-form>
+                    </v-card-text>
+                    <v-card-actions>
+                      <v-spacer></v-spacer>
+                      <v-btn
+                        variant="text"
+                        @click="closeEditDialog"
+                        :disabled="loading"
+                      >
+                        Cancel
+                      </v-btn>
+                      <v-btn
+                        color="primary"
+                        variant="flat"
+                        @click="handleUpdate"
+                        :loading="loading"
+                        :disabled="loading"
+                      >
+                        Update Project
+                      </v-btn>
+                    </v-card-actions>
+                  </v-card>
+                </v-dialog>
 
                 <!-- Create Project Dialog -->
                 <v-dialog
@@ -540,7 +757,12 @@ const store = useStore()
 const { mobile } = useDisplay()
 const sidebarRef = ref(null)
 const formRef = ref(null)
+const editFormRef = ref(null)
 const showCreateForm = ref(false)
+const showEditForm = ref(false)
+const showDeleteDialog = ref(false)
+const editingProject = ref(null)
+const deletingProject = ref(null)
 
 const form = reactive({
   title: '',
@@ -598,7 +820,8 @@ const tableHeaders = [
   { title: 'Status', key: 'status', sortable: true },
   { title: 'Max Members', key: 'maxNumber', sortable: false },
   { title: 'Looking', key: 'isLookingForMembers', sortable: false },
-  { title: 'Created', key: 'createdAt', sortable: true }
+  { title: 'Created', key: 'createdAt', sortable: true },
+  { title: 'Actions', key: 'actions', sortable: false, align: 'center', width: '120px' }
 ]
 
 const toggleSidebar = () => {
@@ -619,6 +842,35 @@ const resetForm = () => {
   form.isLookingForMembers = false
   form.maxNumber = ''
   form.files = []
+}
+
+const openEditDialog = (item) => {
+  editingProject.value = item
+  const project = item.project || item
+  
+  form.title = project.title || ''
+  form.description = project.description || ''
+  form.tools = project.tools || ''
+  form.supervisorId = project.supervisorId || project.supervisor?.id || null
+  form.isLookingForMembers = item.isLookingForMembers ?? false
+  form.maxNumber = item.maxNumber || project.maxNumber || ''
+  form.files = []
+  
+  showEditForm.value = true
+}
+
+const closeEditDialog = () => {
+  showEditForm.value = false
+  editingProject.value = null
+  resetForm()
+  if (editFormRef.value) {
+    editFormRef.value.resetValidation()
+  }
+}
+
+const openDeleteDialog = (item) => {
+  deletingProject.value = item
+  showDeleteDialog.value = true
 }
 
 const getStatusColor = (status) => {
@@ -708,10 +960,91 @@ const handleSubmit = async () => {
   }
 }
 
+const handleUpdate = async () => {
+  if (!editFormRef.value || !editingProject.value) return
+
+  const { valid } = await editFormRef.value.validate()
+  if (!valid) return
+
+  const projectId = editingProject.value.project?.id || editingProject.value.id
+  if (!projectId) {
+    store.dispatch('projects/clearFeedback')
+    store.commit('projects/SET_ERROR', 'Project ID not found')
+    return
+  }
+
+  const formData = new FormData()
+  formData.append('title', form.title)
+  formData.append('description', form.description)
+  formData.append('tools', form.tools)
+
+  if (form.supervisorId) {
+    formData.append('supervisorId', String(form.supervisorId))
+  }
+
+  formData.append('isLookingForMembers', form.isLookingForMembers ? '1' : '0')
+  formData.append('maxNumber', String(form.maxNumber))
+
+  if (Array.isArray(form.files) && form.files.length > 0) {
+    form.files.forEach((file, index) => {
+      if (file) {
+        formData.append(`files[${index}]`, file)
+      }
+    })
+  } else if (form.files && !Array.isArray(form.files)) {
+    formData.append('files[0]', form.files)
+  }
+
+  const result = await store.dispatch('projects/updateProject', {
+    id: projectId,
+    formData
+  })
+
+  if (result.success) {
+    closeEditDialog()
+    await fetchProjects()
+  }
+}
+
+const handleDelete = async () => {
+  if (!deletingProject.value) return
+
+  const projectId = deletingProject.value.project?.id || deletingProject.value.id
+  if (!projectId) {
+    store.dispatch('projects/clearFeedback')
+    store.commit('projects/SET_ERROR', 'Project ID not found')
+    showDeleteDialog.value = false
+    return
+  }
+
+  const result = await store.dispatch('projects/deleteProject', projectId)
+
+  if (result.success) {
+    showDeleteDialog.value = false
+    deletingProject.value = null
+    await fetchProjects()
+  }
+}
+
 // Watch for dialog close to reset form
 watch(showCreateForm, (newVal) => {
   if (!newVal) {
     resetForm()
+    if (formRef.value) {
+      formRef.value.resetValidation()
+    }
+  }
+})
+
+watch(showEditForm, (newVal) => {
+  if (!newVal) {
+    closeEditDialog()
+  }
+})
+
+watch(showDeleteDialog, (newVal) => {
+  if (!newVal) {
+    deletingProject.value = null
   }
 })
 
